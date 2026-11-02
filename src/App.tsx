@@ -27,6 +27,7 @@ export default function App() {
   const [currentZone, setCurrentZone] = useState<string>('VỈA HÈ / STREET LEVEL');
   const [milestoneIndex, setMilestoneIndex] = useState<number>(0);
   const [cameraMode, setCameraMode] = useState<CameraMode>('fps');
+  const cameraModeRef = useRef<CameraMode>('fps');
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFlashlightOn, setIsFlashlightOn] = useState<boolean>(false);
   const [isBlueprintOpen, setIsBlueprintOpen] = useState<boolean>(false);
@@ -44,6 +45,7 @@ export default function App() {
 
   const handleCameraModeChange = useCallback((mode: CameraMode) => {
     setCameraMode(mode);
+    cameraModeRef.current = mode;
     if (mode === 'cinematic') {
       autoTourRef.current?.reset();
     }
@@ -253,22 +255,6 @@ export default function App() {
     let lastTrainState: TrainState | null = null;
     let lastDoorRatio = -1;
 
-    function afterDraw(cb: () => void) {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-      gl.flush();
-      const poll = () => {
-        const state = sync && gl.getSyncParameter(sync, gl.SYNC_STATUS);
-        if (state === gl.UNSIGNALED) {
-          animationFrameId = window.setTimeout(poll, 5);
-        } else {
-          gl.deleteSync(sync);
-          animationFrameId = window.setTimeout(cb, 80);
-        }
-      };
-      animationFrameId = window.setTimeout(poll, 5);
-    }
-
     const tick = () => {
       const delta = Math.min(clock.getDelta(), 0.1);
       const playerPos = fpsController.getPosition();
@@ -342,14 +328,15 @@ export default function App() {
       let newElevation = '';
       let newZone = '';
       let newMilestone = 0;
+      const currentMode = cameraModeRef.current;
 
-      if (cameraMode === 'orbit') {
+      if (currentMode === 'orbit') {
         orbitControls.update();
         activeCam = orbitCamera;
         newElevation = fpsController.getElevationText();
         newZone = fpsController.getZoneName();
         newMilestone = fpsController.getActiveMilestoneIndex();
-      } else if (cameraMode === 'cinematic') {
+      } else if (currentMode === 'cinematic') {
         const tour = autoTour.update(delta, train);
         orbitCamera.position.copy(tour.position);
         orbitCamera.lookAt(tour.target);
@@ -395,11 +382,7 @@ export default function App() {
         setDoorOpenRatio(roundedDoorRatio);
       }
 
-      if (isSoftwareGl) {
-        afterDraw(tick);
-      } else {
-        animationFrameId = requestAnimationFrame(tick);
-      }
+      animationFrameId = requestAnimationFrame(tick);
     };
 
     tick();
@@ -439,7 +422,7 @@ export default function App() {
         renderer.domElement.parentElement.removeChild(renderer.domElement);
       }
     };
-  }, [cameraMode]);
+  }, []);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-black font-sans text-white select-none">
