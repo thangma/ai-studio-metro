@@ -1,0 +1,7 @@
+{
+  "name": "Underground Metro Station 3D FPS Simulation",
+  "description": "First-person interactive 3D architectural simulation of an underground metro station built strictly according to engineering blueprints with Alstom Metropolis 5-car train.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
+
