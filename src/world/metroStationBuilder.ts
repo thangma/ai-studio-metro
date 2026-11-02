@@ -491,13 +491,24 @@ export function buildMetroStation(materials: StationMaterials): MetroStationBuil
   concourseGroup.name = 'ConcourseLevel';
 
   // Station Concrete Box Outer Walls
-  const stationWallNorth = new THREE.Mesh(new THREE.BoxGeometry(32, 22, 1.8), materials.concreteWall);
-  stationWallNorth.position.set(0, -9.5, -95.9);
-  concourseGroup.add(stationWallNorth);
+  // Both end walls get a twin-track tunnel opening (side piers + lintel) so
+  // the train visibly enters/leaves through a portal rather than clipping
+  // straight through a solid concrete wall.
+  const buildStationEndWall = (z: number) => {
+    [-1, 1].forEach((side) => {
+      const pier = new THREE.Mesh(new THREE.BoxGeometry(2.0, 22, 1.8), materials.concreteWall);
+      pier.position.set(side * 15.0, -9.5, z);
+      concourseGroup.add(pier);
+    });
 
-  const stationWallSouth = new THREE.Mesh(new THREE.BoxGeometry(32, 22, 1.8), materials.concreteWall);
-  stationWallSouth.position.set(0, -9.5, 95.9);
-  concourseGroup.add(stationWallSouth);
+    // Lintel spans y = -11.7 to +1.5, leaving an 8.8m clear tunnel mouth.
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(28.0, 13.2, 1.8), materials.concreteWall);
+    lintel.position.set(0, -5.1, z);
+    concourseGroup.add(lintel);
+  };
+
+  buildStationEndWall(-95.9);
+  buildStationEndWall(95.9);
 
   // WEST WALL SPLIT: Leaves Z in [-52, -44] completely open for the Entrance Portal!
   const stationWallWestNorth = new THREE.Mesh(new THREE.BoxGeometry(1.8, 22, 44), materials.concreteWall);

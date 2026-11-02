@@ -27,9 +27,17 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   natureGroup.name = 'ScenicNatureValley';
 
   // 1. Concrete Tunnel Portal Arch at Z = 65m (Exit from underground into sunlight)
-  const portalArch = new THREE.Mesh(new THREE.BoxGeometry(32, 12, 4), materials.concreteWall);
-  portalArch.position.set(0, -11.0, 65);
-  natureGroup.add(portalArch);
+  // Real opening (piers + lintel) instead of a solid block, so the train and
+  // the forward view pass cleanly through the portal.
+  [-1, 1].forEach((side) => {
+    const pier = new THREE.Mesh(new THREE.BoxGeometry(3.0, 16.0, 4.0), materials.concreteWall);
+    pier.position.set(side * 15.5, -12.5, 65);
+    natureGroup.add(pier);
+  });
+
+  const portalLintel = new THREE.Mesh(new THREE.BoxGeometry(34.0, 7.0, 4.0), materials.concreteWall);
+  portalLintel.position.set(0, -8.0, 65);
+  natureGroup.add(portalLintel);
 
   // Left & right portal retaining walls
   const wingWallL = new THREE.Mesh(new THREE.BoxGeometry(10, 14, 18), materials.concreteWall);
@@ -292,14 +300,64 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   });
 
   // Station Glass Skylight Roof Canopy
-  const roofCanopy = new THREE.Mesh(new THREE.BoxGeometry(26, 0.4, 95), materials.steelStructure);
-  roofCanopy.position.set(0, -10.2, 362.5);
-  stationGroup.add(roofCanopy);
+  // The platform→concourse stair bank rises through this roof. Split the
+  // canopy around a stairwell opening (Z = 394..410) so the upper steps have
+  // full headroom instead of a low ceiling the player would walk into.
+  const stairWellMinX = -4.2;
+  const stairWellMaxX = 4.2;
+  const stairWellMinZ = 394;
+  const stairWellMaxZ = 410;
+  const canopyMinZ = 315;
+  const canopyMaxZ = 410;
 
-  // Glass skylight strips in roof
+  // West and east canopy strips beside the stairwell
+  [-1, 1].forEach((side) => {
+    const stripWidth = 13 - Math.abs(stairWellMaxX);
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(stripWidth, 0.4, canopyMaxZ - canopyMinZ),
+      materials.steelStructure
+    );
+    strip.position.set(
+      side * (Math.abs(stairWellMaxX) + stripWidth / 2),
+      -10.2,
+      (canopyMinZ + canopyMaxZ) / 2
+    );
+    stationGroup.add(strip);
+  });
+
+  // North canopy strip between the platform and the stairwell opening
+  const northCanopyLength = stairWellMinZ - canopyMinZ;
+  const northCanopy = new THREE.Mesh(
+    new THREE.BoxGeometry(stairWellMaxX - stairWellMinX, 0.4, northCanopyLength),
+    materials.steelStructure
+  );
+  northCanopy.position.set(0, -10.2, canopyMinZ + northCanopyLength / 2);
+  stationGroup.add(northCanopy);
+
+  // Structural trim framing the stairwell opening
+  [stairWellMinX, stairWellMaxX].forEach((x) => {
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.25, 0.55, stairWellMaxZ - stairWellMinZ),
+      materials.structuralColumn
+    );
+    trim.position.set(x, -10.2, (stairWellMinZ + stairWellMaxZ) / 2);
+    stationGroup.add(trim);
+  });
+  const trimNorth = new THREE.Mesh(
+    new THREE.BoxGeometry(stairWellMaxX - stairWellMinX, 0.55, 0.25),
+    materials.structuralColumn
+  );
+  trimNorth.position.set(0, -10.2, stairWellMinZ);
+  stationGroup.add(trimNorth);
+
+  // Glass skylight strips in the remaining roof (stop at the stairwell)
   [-4, 4].forEach((rx) => {
-    const skylight = new THREE.Mesh(new THREE.BoxGeometry(3.5, 0.1, 90), materials.glassBalustrade);
-    skylight.position.set(rx, -10.0, 362.5);
+    const skylightLength = stairWellMinZ - 317.5;
+    const skylight = new THREE.Mesh(
+      new THREE.BoxGeometry(3.5, 0.1, skylightLength),
+      materials.glassBalustrade
+    );
+    skylight.position.set(rx, -10.0, 317.5 + skylightLength / 2);
     stationGroup.add(skylight);
   });
 

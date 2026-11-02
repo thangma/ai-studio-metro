@@ -259,22 +259,74 @@ export function createAlstomMetropolisTrain(materials: StationMaterials): Alstom
       const noseGroup = new THREE.Group();
       noseGroup.position.set(0, 0, carLength / 2);
 
-      // Aerodynamic wedge nose
-      const noseBody = new THREE.Mesh(
-        new THREE.BoxGeometry(carWidth, carHeight * 0.95, 3.2),
+      // Hollow driver's cab shell (instead of a solid block) so passengers
+      // looking down the aisle see through the windshield and out over the
+      // track ahead rather than staring at the back of the nose.
+      const cabSidePanels = [-1, 1];
+      cabSidePanels.forEach((side) => {
+        const sidePanel = new THREE.Mesh(
+          new THREE.BoxGeometry(0.15, carHeight, 3.2),
+          materials.trainLivery
+        );
+        sidePanel.position.set(side * carWidth / 2, PLATFORM_Y + carHeight / 2, 1.6);
+        sidePanel.castShadow = true;
+        noseGroup.add(sidePanel);
+      });
+
+      // Cab floor, roof and front panels frame the windshield opening
+      const cabFloor = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, 0.3, 3.2),
+        materials.trainFloor
+      );
+      cabFloor.position.set(0, PLATFORM_Y - 0.15, 1.6);
+      cabFloor.receiveShadow = true;
+      noseGroup.add(cabFloor);
+
+      const cabRoof = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, 0.35, 3.2),
+        materials.steelStructure
+      );
+      cabRoof.position.set(0, PLATFORM_Y + carHeight - 0.15, 1.6);
+      cabRoof.castShadow = true;
+      noseGroup.add(cabRoof);
+
+      const frontLowerPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, 0.9, 0.15),
         materials.trainLivery
       );
-      noseBody.position.set(0, PLATFORM_Y + carHeight / 2, 1.6);
-      noseGroup.add(noseBody);
+      frontLowerPanel.position.set(0, PLATFORM_Y + 0.45, 3.2);
+      frontLowerPanel.castShadow = true;
+      noseGroup.add(frontLowerPanel);
 
-      // Curved Panoramic Windshield
-      const windshield = new THREE.Mesh(
-        new THREE.BoxGeometry(carWidth * 0.88, 1.4, 0.15),
-        materials.glassPSD
+      const frontUpperPanel = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, 0.65, 0.15),
+        materials.trainLivery
       );
-      windshield.position.set(0, PLATFORM_Y + 2.0, 3.2);
-      windshield.rotation.x = 0.25;
+      frontUpperPanel.position.set(0, PLATFORM_Y + 3.075, 3.2);
+      frontUpperPanel.castShadow = true;
+      noseGroup.add(frontUpperPanel);
+
+      // Panoramic windshield filling the opening between the front panels.
+      // Full car width so it tucks behind the cab side panels with no gaps.
+      const windshield = new THREE.Mesh(
+        new THREE.BoxGeometry(carWidth, 1.85, 0.06),
+        materials.trainWindowGlass
+      );
+      windshield.position.set(0, PLATFORM_Y + 1.825, 3.22);
       noseGroup.add(windshield);
+
+      // Driver console kept below the windshield sight-line
+      const cabConsole = new THREE.Mesh(
+        new THREE.BoxGeometry(2.3, 0.3, 0.8),
+        materials.steelStructure
+      );
+      cabConsole.position.set(0, PLATFORM_Y + 0.7, 2.65);
+      noseGroup.add(cabConsole);
+
+      // Soft cab fill light so the driver area reads as an interior space
+      const cabLight = new THREE.PointLight('#fff4e6', 0.8, 7);
+      cabLight.position.set(0, PLATFORM_Y + 2.7, 1.3);
+      noseGroup.add(cabLight);
 
       // Glowing LED Headlights
       [-0.9, 0.9].forEach((hx) => {
