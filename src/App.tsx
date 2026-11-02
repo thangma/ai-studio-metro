@@ -143,14 +143,18 @@ export default function App() {
     const renderer = new THREE.WebGLRenderer({
       antialias: !isSoftwareGl,
       powerPreference: 'high-performance',
+      stencil: false,
+      depth: true,
     });
     renderer.setSize(container.clientWidth, container.clientHeight);
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    // Cap pixel ratio to 1.5 to maintain crisp lines while preventing 4x pixel shading load on high-DPI displays
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 1.5));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.15;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = true;
 
     container.appendChild(renderer.domElement);
 
@@ -242,6 +246,13 @@ export default function App() {
     let animationFrameId = 0;
     const clock = new THREE.Clock();
 
+    // Cache last state values to prevent unnecessary React re-renders every single frame
+    let lastElevation = '';
+    let lastZone = '';
+    let lastMilestone = -1;
+    let lastTrainState: TrainState | null = null;
+    let lastDoorRatio = -1;
+
     function afterDraw(cb: () => void) {
       const gl = renderer.getContext() as WebGL2RenderingContext;
       const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
@@ -328,13 +339,16 @@ export default function App() {
 
       // 6. Camera Selection & Rendering
       let activeCam: THREE.PerspectiveCamera = fpsController.camera;
+      let newElevation = '';
+      let newZone = '';
+      let newMilestone = 0;
 
       if (cameraMode === 'orbit') {
         orbitControls.update();
         activeCam = orbitCamera;
-        setCurrentElevation(fpsController.getElevationText());
-        setCurrentZone(fpsController.getZoneName());
-        setMilestoneIndex(fpsController.getActiveMilestoneIndex());
+        newElevation = fpsController.getElevationText();
+        newZone = fpsController.getZoneName();
+        newMilestone = fpsController.getActiveMilestoneIndex();
       } else if (cameraMode === 'cinematic') {
         const tour = autoTour.update(delta, train);
         orbitCamera.position.copy(tour.position);
@@ -344,21 +358,42 @@ export default function App() {
         // Keep player position in sync so switching back to FPS is seamless
         fpsController.teleportTo(tour.position.x, tour.position.y - 1.7, tour.position.z);
 
-        setCurrentElevation(tour.elevation);
-        setCurrentZone(tour.zone);
-        setMilestoneIndex(tour.milestoneIdx);
+        newElevation = tour.elevation;
+        newZone = tour.zone;
+        newMilestone = tour.milestoneIdx;
       } else {
         activeCam = fpsController.camera;
-        setCurrentElevation(fpsController.getElevationText());
-        setCurrentZone(fpsController.getZoneName());
-        setMilestoneIndex(fpsController.getActiveMilestoneIndex());
+        newElevation = fpsController.getElevationText();
+        newZone = fpsController.getZoneName();
+        newMilestone = fpsController.getActiveMilestoneIndex();
+      }
+
+      // Only update React state if the HUD text or milestone actually changed
+      if (newElevation !== lastElevation) {
+        lastElevation = newElevation;
+        setCurrentElevation(newElevation);
+      }
+      if (newZone !== lastZone) {
+        lastZone = newZone;
+        setCurrentZone(newZone);
+      }
+      if (newMilestone !== lastMilestone) {
+        lastMilestone = newMilestone;
+        setMilestoneIndex(newMilestone);
       }
 
       renderer.render(scene, activeCam);
 
-      // Update state for UI
-      setTrainState(currentTrainState);
-      setDoorOpenRatio(currentDoorRatio);
+      // Only update train UI state if state changed or door ratio shifted significantly
+      if (currentTrainState !== lastTrainState) {
+        lastTrainState = currentTrainState;
+        setTrainState(currentTrainState);
+      }
+      const roundedDoorRatio = Math.round(currentDoorRatio * 100) / 100;
+      if (roundedDoorRatio !== lastDoorRatio) {
+        lastDoorRatio = roundedDoorRatio;
+        setDoorOpenRatio(roundedDoorRatio);
+      }
 
       if (isSoftwareGl) {
         afterDraw(tick);

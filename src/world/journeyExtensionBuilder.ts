@@ -541,13 +541,11 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
     minZ: 415, maxZ: 495,
   });
 
-  // Concourse lighting
-  for (let lz = 425; lz <= 485; lz += 15) {
-    [-6, 0, 6].forEach((lx) => {
-      const pLight = new THREE.PointLight('#fff5e6', 1.6, 20);
-      pLight.position.set(lx, -5.5, lz);
-      stationGroup.add(pLight);
-    });
+  // Concourse lighting (Optimized spacing for high framerate)
+  for (let lz = 425; lz <= 485; lz += 30) {
+    const pLight = new THREE.PointLight('#fff5e6', 2.8, 30);
+    pLight.position.set(0, -5.5, lz);
+    stationGroup.add(pLight);
   }
 
   // Concourse Exit Gates / Turnstiles at Z = 428m
@@ -604,13 +602,11 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   storeCeil.position.set((STORE_MIN_X + STORE_MAX_X) / 2, -5.2, (STORE_MIN_Z + STORE_MAX_Z) / 2);
   storeGroup.add(storeCeil);
 
-  // Store Interior Warm Lighting Rig
-  [440, 450, 460].forEach((sz) => {
-    [8, 14].forEach((sx) => {
-      const sLight = new THREE.PointLight('#fffbeb', 2.0, 14);
-      sLight.position.set(sx, -5.8, sz);
-      storeGroup.add(sLight);
-    });
+  // Store Interior Warm Lighting Rig (Consolidated for high framerate)
+  [442, 458].forEach((sz) => {
+    const sLight = new THREE.PointLight('#fffbeb', 2.4, 18);
+    sLight.position.set(11, -5.8, sz);
+    storeGroup.add(sLight);
   });
 
   // Store Frontage at X = 4.5m:
