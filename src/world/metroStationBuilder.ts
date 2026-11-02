@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { StationMaterials } from './materials';
 import { createSignboardTexture } from './textures';
+import { buildStairBank } from './stairBankBuilder';
 
 export interface StationCollisionBox {
   minX: number;
@@ -693,85 +694,34 @@ export function buildMetroStation(materials: StationMaterials): MetroStationBuil
 
   const escZStart = -35;
   const escZEnd = -9;
-  const escLength = Math.hypot(26, 6.75);
-  const escAngle = Math.atan2(6.75, 26);
-  const escMidY = (-10.0 + -16.75) / 2;
-  const escMidZ = (escZStart + escZEnd) / 2;
 
-  // Escalators / Stairs bank (width 4.8m)
-  // Base truss housing (positioned cleanly underneath the 3D steps)
-  const escSurface = new THREE.Mesh(
-    new THREE.BoxGeometry(4.8, 0.35, escLength),
+  // Use the same detailed stair-bank construction as the entrance descent:
+  // granite treads with risers, central stainless handrails, escalator truss,
+  // glass balustrades and chrome comb plates.
+  buildStairBank(centralEscalatorGroup, {
+    materials,
+    startZ: escZStart,
+    endZ: escZEnd,
+    startY: -10.0,
+    endY: -16.75,
+    stairCenterX: 0,
+    stairWidth: 1.4,
+    escalatorCentersX: [-1.5, 1.5],
+    escalatorWidth: 1.45,
+    trussWidth: 4.8,
+  });
+
+  // Deep structural support truss hanging beneath the escalator bank
+  const centralRampLength = Math.hypot(escZEnd - escZStart, 6.75);
+  const centralRampAngle = Math.atan2(6.75, escZEnd - escZStart);
+  const centralMidY = (-10.0 + -16.75) / 2;
+  const centralMidZ = (escZStart + escZEnd) / 2;
+  const escTruss = new THREE.Mesh(
+    new THREE.BoxGeometry(5.0, 1.0, centralRampLength - 2),
     materials.steelStructure
   );
-  escSurface.position.set(0, escMidY - 0.28, escMidZ);
-  escSurface.rotation.x = escAngle;
-  centralEscalatorGroup.add(escSurface);
-
-  // Modeled 3D Steps for Center Staircase (X in [-0.7, 0.7], width 1.4m)
-  const NUM_CENTRAL_STEPS = 28;
-  const centralRunZ = escZEnd - escZStart;
-  const centralDropY = 6.75;
-  for (let s = 0; s < NUM_CENTRAL_STEPS; s++) {
-    const prog = s / NUM_CENTRAL_STEPS;
-    const sz = escZStart + prog * centralRunZ;
-    const sy = -10.0 - prog * centralDropY;
-    const sdepth = (centralRunZ / NUM_CENTRAL_STEPS) * 1.15;
-    const sheight = centralDropY / NUM_CENTRAL_STEPS;
-
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.08, sdepth), materials.stairTread);
-    tread.position.set(0, sy, sz + sdepth / 2);
-    tread.receiveShadow = true;
-    centralEscalatorGroup.add(tread);
-
-    const riser = new THREE.Mesh(new THREE.BoxGeometry(1.4, sheight, 0.08), materials.steelStructure);
-    riser.position.set(0, sy - sheight / 2, sz);
-    centralEscalatorGroup.add(riser);
-  }
-
-  // Dual Escalators (Left at X = -1.5m, Right at X = +1.5m, width 1.5m each)
-  const NUM_CENTRAL_ESC = 26;
-  for (let e = 0; e < NUM_CENTRAL_ESC; e++) {
-    const prog = e / NUM_CENTRAL_ESC;
-    const ez = escZStart + prog * centralRunZ;
-    const ey = -10.0 - prog * centralDropY;
-    const edepth = (centralRunZ / NUM_CENTRAL_ESC) * 1.1;
-
-    [-1.5, 1.5].forEach((ox) => {
-      const escStep = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.06, edepth), materials.escalatorStep);
-      escStep.position.set(ox, ey + 0.03, ez + edepth / 2);
-      centralEscalatorGroup.add(escStep);
-    });
-  }
-
-  // Comb plates at landings
-  [-1.5, 1.5].forEach((ox) => {
-    const topC = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.04, 1.2), materials.railSteel);
-    topC.position.set(ox, -10.0 + 0.02, escZStart - 0.6);
-    centralEscalatorGroup.add(topC);
-
-    const btmC = new THREE.Mesh(new THREE.BoxGeometry(1.45, 0.04, 1.2), materials.railSteel);
-    btmC.position.set(ox, -16.75 + 0.02, escZEnd + 0.6);
-    centralEscalatorGroup.add(btmC);
-  });
-
-  // Four glass balustrades with continuous black moving handrails sloping downwards
-  [-2.35, -0.75, 0.75, 2.35].forEach((hx) => {
-    const escBal = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, escLength), materials.glassBalustrade);
-    escBal.position.set(hx, escMidY + 0.55, escMidZ);
-    escBal.rotation.x = escAngle;
-    centralEscalatorGroup.add(escBal);
-
-    const escRail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.08, escLength), materials.escalatorHandrail);
-    escRail.position.set(hx, escMidY + 1.05, escMidZ);
-    escRail.rotation.x = escAngle;
-    centralEscalatorGroup.add(escRail);
-  });
-
-  // Structural truss support beneath escalators
-  const escTruss = new THREE.Mesh(new THREE.BoxGeometry(5.0, 1.0, escLength - 2), materials.steelStructure);
-  escTruss.position.set(0, escMidY - 0.8, escMidZ);
-  escTruss.rotation.x = escAngle;
+  escTruss.position.set(0, centralMidY - 0.8, centralMidZ);
+  escTruss.rotation.x = centralRampAngle;
   centralEscalatorGroup.add(escTruss);
 
   // Escalator Ramp for FPS Player Navigation

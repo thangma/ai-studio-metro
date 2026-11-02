@@ -151,7 +151,7 @@ export function createFPSController(domElement: HTMLElement): FPSPlayerControlle
       position.x = -11.45;
       position.y = -16.75;
       position.z = currentTrainZ + seatedRelativeZ;
-      yaw = -Math.PI / 2; // Look west directly out panoramic window at scenic nature!
+      yaw = Math.PI / 2; // Look west directly out the panoramic nature window!
       pitch = 0.05;
       camera.position.set(position.x, position.y + 1.15, position.z);
     }
@@ -164,7 +164,7 @@ export function createFPSController(domElement: HTMLElement): FPSPlayerControlle
       position.x = -11.45;
       position.y = -16.75;
       position.z = currentTrainZ + seatedRelativeZ;
-      yaw = -Math.PI / 2; // Facing window
+      yaw = Math.PI / 2; // Facing the west window
       pitch = 0.05;
       camera.position.set(position.x, position.y + 1.15, position.z);
     } else {
@@ -188,7 +188,7 @@ export function createFPSController(domElement: HTMLElement): FPSPlayerControlle
 
     // 2. Street Level of Ga Cầu Giấy (Z >= 495)
     if (z >= 495) {
-      return 0.15; // Sidewalk
+      return 0.3; // Sidewalk top surface
     }
 
     // 3. Concourse Level of Ga Cầu Giấy & Metro Mart (Z between 415 and 498)

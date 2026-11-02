@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { StationMaterials } from './materials';
 import { StationCollisionBox, StationRamp } from './metroStationBuilder';
 import { createSignboardTexture } from './textures';
+import { buildStairBank } from './stairBankBuilder';
 
 export interface JourneyExtensionResult {
   group: THREE.Group;
@@ -377,42 +378,25 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
 
   // 2. Escalators / Stairs from Platform (-16.75m) to Concourse (-10.00m)
   // Located at Z = 385m to 415m (Length 30m, rise 6.75m)
+  // Built with the exact same staircase/escalator language as the main
+  // street entrance descent (treads + risers, handrails, truss, balustrades).
   const rampZStart = 385;
   const rampZEnd = 415;
   const rampStartY = -16.75;
   const rampEndY = -10.0;
-  const rampRunZ = rampZEnd - rampZStart;
-  const rampRiseY = rampEndY - rampStartY;
-  const rampAngle = Math.atan2(rampRiseY, rampRunZ);
-  const rampLength = Math.hypot(rampRunZ, rampRiseY);
 
-  // Base truss
-  const escBase = new THREE.Mesh(new THREE.BoxGeometry(5.0, 0.35, rampLength), materials.steelStructure);
-  escBase.position.set(0, (rampStartY + rampEndY) / 2 - 0.28, (rampZStart + rampZEnd) / 2);
-  escBase.rotation.x = -rampAngle; // Ascending along +Z
-  stationGroup.add(escBase);
-
-  // Modelled steps (28 steps)
-  const NUM_STEPS = 28;
-  for (let s = 0; s < NUM_STEPS; s++) {
-    const p = s / NUM_STEPS;
-    const sz = rampZStart + p * rampRunZ;
-    const sy = rampStartY + p * rampRiseY;
-    const sdepth = (rampRunZ / NUM_STEPS) * 1.15;
-    const sheight = rampRiseY / NUM_STEPS;
-
-    // Center stairs (width 1.6m)
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.08, sdepth), materials.stairTread);
-    tread.position.set(0, sy, sz + sdepth / 2);
-    stationGroup.add(tread);
-
-    // Left & Right Escalator steps
-    [-1.6, 1.6].forEach((ex) => {
-      const escStep = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, sdepth), materials.escalatorStep);
-      escStep.position.set(ex, sy + 0.03, sz + sdepth / 2);
-      stationGroup.add(escStep);
-    });
-  }
+  buildStairBank(stationGroup, {
+    materials,
+    startZ: rampZStart,
+    endZ: rampZEnd,
+    startY: rampStartY,
+    endY: rampEndY,
+    stairCenterX: 0,
+    stairWidth: 1.6,
+    escalatorCentersX: [-1.6, 1.6],
+    escalatorWidth: 1.4,
+    trussWidth: 5.0,
+  });
 
   // Register physical ramp
   ramps.push({
@@ -436,13 +420,47 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   concourseFloor.receiveShadow = true;
   stationGroup.add(concourseFloor);
 
-  // Concourse Ceiling (-5.0m)
-  const concourseCeiling = new THREE.Mesh(
-    new THREE.BoxGeometry(concourseWidth, 0.3, concourseLength),
+  // Concourse Ceiling (-5.0m) split around the exit stairwell so the
+  // ascending stair never clips through the slab.
+  const exitWellMinX = -3.6;
+  const exitWellMaxX = 3.6;
+  const exitWellMinZ = 468;
+  const concourseEndZ = 415 + concourseLength;
+
+  // West and east ceiling slabs beside the stairwell
+  [-1, 1].forEach((side) => {
+    const slabWidth = concourseWidth / 2 - Math.abs(exitWellMinX);
+    const slab = new THREE.Mesh(
+      new THREE.BoxGeometry(slabWidth, 0.3, concourseLength),
+      materials.ceilingLED
+    );
+    slab.position.set(
+      side * (Math.abs(exitWellMinX) + slabWidth / 2),
+      -5.0,
+      415 + concourseLength / 2
+    );
+    stationGroup.add(slab);
+  });
+
+  // Ceiling strip between the turnstiles and the stairwell opening
+  const northCeilingLength = exitWellMinZ - 415;
+  const northCeiling = new THREE.Mesh(
+    new THREE.BoxGeometry(exitWellMaxX - exitWellMinX, 0.3, northCeilingLength),
     materials.ceilingLED
   );
-  concourseCeiling.position.set(0, -5.0, 415 + concourseLength / 2);
-  stationGroup.add(concourseCeiling);
+  northCeiling.position.set(0, -5.0, 415 + northCeilingLength / 2);
+  stationGroup.add(northCeiling);
+
+  // Slim trim around the stairwell opening
+  const openingTrimMat = materials.structuralColumn;
+  [exitWellMinX, exitWellMaxX].forEach((trimX) => {
+    const trim = new THREE.Mesh(
+      new THREE.BoxGeometry(0.12, 0.35, concourseEndZ - exitWellMinZ),
+      openingTrimMat
+    );
+    trim.position.set(trimX, -5.0, (exitWellMinZ + concourseEndZ) / 2);
+    stationGroup.add(trim);
+  });
 
   // Concourse Outer Boundary Walls
   // West wall
@@ -653,38 +671,22 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   const exitStairsZStart = 468;
   const exitStairsZEnd = 498;
   const exitStairsStartY = -10.0;
-  const exitStairsEndY = 0.0;
-  const exitRunZ = exitStairsZEnd - exitStairsZStart;
-  const exitRiseY = exitStairsEndY - exitStairsStartY;
-  const exitAngle = Math.atan2(exitRiseY, exitRunZ);
-  const exitLength = Math.hypot(exitRunZ, exitRiseY);
+  const exitStairsEndY = 0.3; // Meets the street sidewalk top (+0.300m)
 
-  // Base truss
-  const exitBase = new THREE.Mesh(new THREE.BoxGeometry(6.4, 0.4, exitLength), materials.steelStructure);
-  exitBase.position.set(0, (exitStairsStartY + exitStairsEndY) / 2 - 0.3, (exitStairsZStart + exitStairsZEnd) / 2);
-  exitBase.rotation.x = -exitAngle;
-  stationGroup.add(exitBase);
-
-  // 36 Steps
-  const NUM_EXIT_STEPS = 36;
-  for (let s = 0; s < NUM_EXIT_STEPS; s++) {
-    const p = s / NUM_EXIT_STEPS;
-    const sz = exitStairsZStart + p * exitRunZ;
-    const sy = exitStairsStartY + p * exitRiseY;
-    const sdepth = (exitRunZ / NUM_EXIT_STEPS) * 1.12;
-
-    // Center wide pedestrian stairs (width 2.2m)
-    const tread = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.08, sdepth), materials.stairTread);
-    tread.position.set(0, sy, sz + sdepth / 2);
-    stationGroup.add(tread);
-
-    // Dual escalators (Left ascending, Right descending, width 1.8m each)
-    [-2.0, 2.0].forEach((ex) => {
-      const escStep = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.06, sdepth), materials.escalatorStep);
-      escStep.position.set(ex, sy + 0.03, sz + sdepth / 2);
-      stationGroup.add(escStep);
-    });
-  }
+  // Matching staircase + dual escalator bank, identical in construction to
+  // the ground-level entrance descent so the whole route feels consistent.
+  buildStairBank(stationGroup, {
+    materials,
+    startZ: exitStairsZStart,
+    endZ: exitStairsZEnd,
+    startY: exitStairsStartY,
+    endY: exitStairsEndY,
+    stairCenterX: 0,
+    stairWidth: 2.2,
+    escalatorCentersX: [-2.0, 2.0],
+    escalatorWidth: 1.6,
+    trussWidth: 6.4,
+  });
 
   // Register physical ramp for climbing to street level
   ramps.push({
@@ -738,11 +740,44 @@ export function buildJourneyExtension(materials: StationMaterials): JourneyExten
   streetNextGroup.add(totemSign);
   collisionBoxes.push({ minX: -8.8, maxX: -7.2, minY: 0, maxY: 6, minZ: 513.2, maxZ: 514.8 });
 
-  // Wide Sidewalk Paving (Y = 0.15m)
-  const sidewalkNext = new THREE.Mesh(new THREE.BoxGeometry(40, 0.3, 65), materials.sidewalk);
-  sidewalkNext.position.set(0, 0.15, 528);
-  sidewalkNext.receiveShadow = true;
-  streetNextGroup.add(sidewalkNext);
+  // Wide Sidewalk Paving (top at Y = +0.300m) with an opening cut around
+  // the exit stairwell so the ascending stair emerges cleanly at grade.
+  const sidewalkStartZ = 495.5;
+  const sidewalkEndZ = 560.5;
+  const stairWellOpeningEndZ = exitStairsZEnd;
+  const sidewalkY = 0.15;
+  const sidewalkThickness = 0.3;
+
+  [-1, 1].forEach((side) => {
+    const stripWidth = 20 - Math.abs(exitWellMinX);
+    const strip = new THREE.Mesh(
+      new THREE.BoxGeometry(stripWidth, sidewalkThickness, sidewalkEndZ - sidewalkStartZ),
+      materials.sidewalk
+    );
+    strip.position.set(
+      side * (Math.abs(exitWellMinX) + stripWidth / 2),
+      sidewalkY,
+      (sidewalkStartZ + sidewalkEndZ) / 2
+    );
+    strip.receiveShadow = true;
+    streetNextGroup.add(strip);
+  });
+
+  const northSidewalk = new THREE.Mesh(
+    new THREE.BoxGeometry(
+      exitWellMaxX - exitWellMinX,
+      sidewalkThickness,
+      sidewalkEndZ - stairWellOpeningEndZ
+    ),
+    materials.sidewalk
+  );
+  northSidewalk.position.set(
+    0,
+    sidewalkY,
+    (stairWellOpeningEndZ + sidewalkEndZ) / 2
+  );
+  northSidewalk.receiveShadow = true;
+  streetNextGroup.add(northSidewalk);
 
   // Multi-lane Cầu Giấy Avenue (Asphalt road at X in [-40, -18])
   const roadNext = new THREE.Mesh(new THREE.PlaneGeometry(24, 70), materials.asphalt);

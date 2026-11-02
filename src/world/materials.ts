@@ -46,6 +46,7 @@ export interface StationMaterials {
   trainInteriorWall: THREE.MeshStandardMaterial;
   trainSeat: THREE.MeshStandardMaterial;
   trainFloor: THREE.MeshStandardMaterial;
+  trainWindowGlass: THREE.MeshPhysicalMaterial;
   trainDestinationScreen: THREE.MeshStandardMaterial;
   // Journey extension: nature, convenience store & next station
   convenienceSign: THREE.MeshStandardMaterial;
@@ -254,6 +255,18 @@ export function createStationMaterials(renderer: THREE.WebGLRenderer): StationMa
     metalness: 0.1,
   });
 
+  const trainWindowGlass = new THREE.MeshPhysicalMaterial({
+    color: '#dff2f8',
+    transparent: true,
+    opacity: 0.16,
+    roughness: 0.04,
+    metalness: 0.05,
+    transmission: 0.9,
+    ior: 1.45,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+  });
+
   const stairTreadTex = createStairTreadTexture();
   stairTreadTex.anisotropy = maxAnisotropy;
 
@@ -391,6 +404,7 @@ export function createStationMaterials(renderer: THREE.WebGLRenderer): StationMa
     trainInteriorWall,
     trainSeat,
     trainFloor,
+    trainWindowGlass,
     trainDestinationScreen,
     convenienceSign,
     snackShelf,

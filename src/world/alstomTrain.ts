@@ -48,16 +48,119 @@ export function createAlstomMetropolisTrain(materials: StationMaterials): Alstom
   // Car offsets relative to train center: [-38, -19, 0, 19, 38]
   const carPositionsZ = [-38, -19, 0, 19, 38];
 
+  const carLength = 18.2;
+  const carWidth = 3.1;
+  const carHeight = 3.4;
+
+  // Panoramic side-window band (sill kept low so seated passengers see the valley)
+  const WINDOW_SILL_Y = 0.8;
+  const WINDOW_HEAD_Y = 2.6;
+  const WINDOW_BAND_H = WINDOW_HEAD_Y - WINDOW_SILL_Y;
+
+  /**
+   * Builds one exterior car side as a proper windowed wall: lower skirt,
+   * upper fascia, structural end pillars, mullions and clear glass panes.
+   * `outward` is the X direction pointing away from the carriage (-1 west,
+   * +1 east) so the glass sits on the outer skin and the trim faces the aisle.
+   */
+  function buildWindowedSideWall(
+    parent: THREE.Group,
+    x: number,
+    zMin: number,
+    zMax: number,
+    outward: number,
+    windowCount: number,
+    endPillar: number,
+    mullion: number
+  ) {
+    const wallLength = zMax - zMin;
+    const wallMidZ = (zMin + zMax) / 2;
+    const wallThickness = 0.15;
+
+    // Lower skirt below the window band
+    const skirt = new THREE.Mesh(
+      new THREE.BoxGeometry(wallThickness, WINDOW_SILL_Y, wallLength),
+      materials.trainLivery
+    );
+    skirt.position.set(x, PLATFORM_Y + WINDOW_SILL_Y / 2, wallMidZ);
+    skirt.castShadow = true;
+    parent.add(skirt);
+
+    // Upper fascia above the window band
+    const fasciaHeight = carHeight - WINDOW_HEAD_Y;
+    const fascia = new THREE.Mesh(
+      new THREE.BoxGeometry(wallThickness, fasciaHeight, wallLength),
+      materials.trainLivery
+    );
+    fascia.position.set(x, PLATFORM_Y + WINDOW_HEAD_Y + fasciaHeight / 2, wallMidZ);
+    fascia.castShadow = true;
+    parent.add(fascia);
+
+    // Distribute the windows evenly between end pillars and mullions
+    const windowSpan = (wallLength - 2 * endPillar - (windowCount - 1) * mullion) / windowCount;
+    const pillars: { z: number; width: number }[] = [];
+    const windowCenters: number[] = [];
+
+    let cursor = zMin;
+    pillars.push({ z: zMin + endPillar / 2, width: endPillar });
+    cursor += endPillar;
+
+    for (let i = 0; i < windowCount; i++) {
+      windowCenters.push(cursor + windowSpan / 2);
+      cursor += windowSpan;
+      if (i < windowCount - 1) {
+        pillars.push({ z: cursor + mullion / 2, width: mullion });
+        cursor += mullion;
+      }
+    }
+    pillars.push({ z: zMax - endPillar / 2, width: endPillar });
+
+    // Structural pillars / mullions spanning the window band
+    pillars.forEach((pillar) => {
+      const mesh = new THREE.Mesh(
+        new THREE.BoxGeometry(wallThickness + 0.02, WINDOW_BAND_H, pillar.width),
+        materials.trainLivery
+      );
+      mesh.position.set(
+        x,
+        PLATFORM_Y + WINDOW_SILL_Y + WINDOW_BAND_H / 2,
+        pillar.z
+      );
+      mesh.castShadow = true;
+      parent.add(mesh);
+    });
+
+    // Light interior sill and header trim
+    [WINDOW_SILL_Y, WINDOW_HEAD_Y].forEach((trimY) => {
+      const trim = new THREE.Mesh(
+        new THREE.BoxGeometry(0.06, 0.06, wallLength),
+        materials.trainInteriorWall
+      );
+      trim.position.set(x - outward * 0.08, PLATFORM_Y + trimY, wallMidZ);
+      parent.add(trim);
+    });
+
+    // Clear glass panes set into the outer skin
+    windowCenters.forEach((windowZ) => {
+      const glass = new THREE.Mesh(
+        new THREE.BoxGeometry(0.035, WINDOW_BAND_H - 0.06, windowSpan - 0.04),
+        materials.trainWindowGlass
+      );
+      glass.position.set(
+        x + outward * 0.055,
+        PLATFORM_Y + (WINDOW_SILL_Y + WINDOW_HEAD_Y) / 2,
+        windowZ
+      );
+      parent.add(glass);
+    });
+  }
+
   carPositionsZ.forEach((carZ, carIndex) => {
     const isLeadCar = carIndex === carPositionsZ.length - 1; // Facing forward (+Z)
     const isTailCar = carIndex === 0;
 
     const carGroup = new THREE.Group();
     carGroup.position.set(0, 0, carZ);
-
-    const carLength = 18.2;
-    const carWidth = 3.1;
-    const carHeight = 3.4;
 
     // 1. Car Floor (-16.75m)
     const floorMesh = new THREE.Mesh(
@@ -82,38 +185,23 @@ export function createAlstomMetropolisTrain(materials: StationMaterials): Alstom
     hvac.position.set(0, PLATFORM_Y + carHeight + 0.22, 0);
     carGroup.add(hvac);
 
-    // 3. Exterior Back Wall (Left wall, X = -carWidth/2)
-    const backWall = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, carHeight, carLength),
-      materials.trainLivery
-    );
-    backWall.position.set(-carWidth / 2, PLATFORM_Y + carHeight / 2, 0);
-    carGroup.add(backWall);
+    // 3. West Wall (Left wall, X = -carWidth/2) - panoramic nature-view windows
+    // Four wide clear panes run the length of each car so seated passengers
+    // look straight out over the river, hills and trees.
+    buildWindowedSideWall(carGroup, -carWidth / 2, -carLength / 2, carLength / 2, -1, 4, 0.7, 0.3);
 
     // 4. Platform-side Wall (Right wall, X = +carWidth/2)
-    // Has door opening in the center (Z = 0 of the car)
-    const wallSpanZ = (carLength - 2.4) / 2;
+    // Has a door opening in the center (Z = 0 of the car) and matching
+    // window panes on both wall segments beside the doors.
+    buildWindowedSideWall(carGroup, carWidth / 2, -carLength / 2, -1.2, 1, 2, 0.5, 0.25);
+    buildWindowedSideWall(carGroup, carWidth / 2, 1.2, carLength / 2, 1, 2, 0.5, 0.25);
 
-    const frontWallNorth = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, carHeight, wallSpanZ),
-      materials.trainLivery
-    );
-    frontWallNorth.position.set(carWidth / 2, PLATFORM_Y + carHeight / 2, -carLength / 2 + wallSpanZ / 2);
-    carGroup.add(frontWallNorth);
-
-    const frontWallSouth = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, carHeight, wallSpanZ),
-      materials.trainLivery
-    );
-    frontWallSouth.position.set(carWidth / 2, PLATFORM_Y + carHeight / 2, carLength / 2 - wallSpanZ / 2);
-    carGroup.add(frontWallSouth);
-
-    // Header above door
+    // Header above door (meets the window head band at +2.6m)
     const doorHeader = new THREE.Mesh(
-      new THREE.BoxGeometry(0.15, 0.8, 2.4),
+      new THREE.BoxGeometry(0.15, 1.0, 2.4),
       materials.trainLivery
     );
-    doorHeader.position.set(carWidth / 2, PLATFORM_Y + carHeight - 0.4, 0);
+    doorHeader.position.set(carWidth / 2, PLATFORM_Y + carHeight - 0.5, 0);
     carGroup.add(doorHeader);
 
     // Animated sliding door leaves (Left & Right)
