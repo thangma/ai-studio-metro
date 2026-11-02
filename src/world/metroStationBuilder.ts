@@ -684,14 +684,12 @@ export function buildMetroStation(materials: StationMaterials): MetroStationBuil
     });
   }
 
-  // Warm LED downlights along Concourse
-  for (let lz = -75; lz <= 75; lz += 25) {
-    [-10, 0, 10].forEach((lx) => {
-      const pLight = new THREE.PointLight('#fff2de', 1.8, 22);
-      pLight.position.set(lx, -5.2, lz);
-      concourseGroup.add(pLight);
-      lights.push(pLight);
-    });
+  // Warm LED downlights along Concourse (Optimized spacing for high framerate)
+  for (let lz = -75; lz <= 75; lz += 35) {
+    const pLight = new THREE.PointLight('#fff2de', 2.8, 30);
+    pLight.position.set(0, -5.2, lz);
+    concourseGroup.add(pLight);
+    lights.push(pLight);
   }
 
   stationGroup.add(concourseGroup);
@@ -935,14 +933,12 @@ export function buildMetroStation(materials: StationMaterials): MetroStationBuil
     });
   });
 
-  // Platform Linear LED Lights along ceiling
-  for (let lz = -50; lz <= 50; lz += 20) {
-    [-4.5, 4.5].forEach((lx) => {
-      const pLight = new THREE.PointLight('#e6f2ff', 2.2, 24);
-      pLight.position.set(lx, -12.5, lz);
-      platformGroup.add(pLight);
-      lights.push(pLight);
-    });
+  // Platform Linear LED Lights along ceiling (Optimized spacing for high framerate)
+  for (let lz = -50; lz <= 50; lz += 30) {
+    const pLight = new THREE.PointLight('#e6f2ff', 3.0, 32);
+    pLight.position.set(0, -12.5, lz);
+    platformGroup.add(pLight);
+    lights.push(pLight);
   }
 
   // Cylindrical Feature Artwork Sculpture at Z = 35m (marked on blueprint image_2 & image_6!)
