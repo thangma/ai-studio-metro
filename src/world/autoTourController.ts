@@ -60,26 +60,35 @@ export function createAutoTourController(): AutoTourController {
     },
     // 1: Top of street entrance pavilion looking down stairs
     {
-      t: 0.05,
-      pos: new THREE.Vector3(-21, 0.6 + 1.7, -76),
-      target: new THREE.Vector3(-21, -2.5, -62),
+      t: 0.045,
+      pos: new THREE.Vector3(-21, 0.6 + 1.7, -75),
+      target: new THREE.Vector3(-21, -2.0, -62),
       zone: 'NHÀ GA KÍNH / ENTRANCE PAVILION',
       elevation: '+0.600m',
       milestoneIdx: 0,
     },
     // 2: Upper flight of entrance stairs
     {
-      t: 0.10,
-      pos: new THREE.Vector3(-21, -3.0 + 1.7, -65),
+      t: 0.085,
+      pos: new THREE.Vector3(-21, -3.2 + 1.7, -64.7),
       target: new THREE.Vector3(-21, -6.5, -50),
       zone: 'LỐI XUỐNG GA / STAIRS & ESCALATOR',
-      elevation: '-3.000m',
+      elevation: '-3.200m',
+      milestoneIdx: 1,
+    },
+    // 2b: Foot of entrance stairs
+    {
+      t: 0.125,
+      pos: new THREE.Vector3(-21, -10.0 + 1.7, -48),
+      target: new THREE.Vector3(-15, -8.3, -44),
+      zone: 'LỐI XUỐNG GA / STAIRS & ESCALATOR',
+      elevation: '-10.000m',
       milestoneIdx: 1,
     },
     // 3: Stepping through grand portal into Concourse
     {
       t: 0.16,
-      pos: new THREE.Vector3(-18, -10.0 + 1.7, -48),
+      pos: new THREE.Vector3(-18, -10.0 + 1.7, -46),
       target: new THREE.Vector3(-8, -8.3, -44),
       zone: 'TẦNG TRUNG CHUYỂN / CONCOURSE',
       elevation: '-10.000m',
@@ -170,25 +179,43 @@ export function createAutoTourController(): AutoTourController {
     },
     // 12: Step out of train onto Island Platform of Ga Cầu Giấy
     {
-      t: 0.73,
+      t: 0.72,
       pos: new THREE.Vector3(-4.0, -16.75 + 1.7, 370),
-      target: new THREE.Vector3(0, -14.0, 395),
+      target: new THREE.Vector3(0, -15.0, 385),
       zone: 'GA CẦU GIẤY • SÀN KÈ GA (-16.750m)',
       elevation: '-16.750m',
       milestoneIdx: 7,
     },
-    // 13: Take escalators up to Concourse level
+    // 12b: Foot of escalators & stairs to Concourse
     {
-      t: 0.79,
-      pos: new THREE.Vector3(0, -13.5 + 1.7, 400),
-      target: new THREE.Vector3(0, -10.0, 425),
-      zone: 'THANG CUỐN LÊN TẦNG TRUNG CHUYỂN (-10.0m)',
-      elevation: '-13.500m',
+      t: 0.75,
+      pos: new THREE.Vector3(0, -16.75 + 1.7, 385),
+      target: new THREE.Vector3(0, -11.5, 405),
+      zone: 'GA CẦU GIẤY • THANG BỘ & THANG CUỐN',
+      elevation: '-16.750m',
+      milestoneIdx: 7,
+    },
+    // 13: Ascending escalators & stairs mid-flight towards Concourse
+    {
+      t: 0.785,
+      pos: new THREE.Vector3(0, -13.375 + 1.7, 400),
+      target: new THREE.Vector3(0, -8.0, 422),
+      zone: 'THANG LÊN TẦNG TRUNG CHUYỂN (-10.0m)',
+      elevation: '-13.375m',
+      milestoneIdx: 8,
+    },
+    // 13b: Arrive on Concourse level landing facing towards Metro Mart
+    {
+      t: 0.815,
+      pos: new THREE.Vector3(0, -10.0 + 1.7, 415),
+      target: new THREE.Vector3(3.5, -8.8, 435),
+      zone: 'GA CẦU GIẤY • TẦNG TRUNG CHUYỂN (-10.0m)',
+      elevation: '-10.000m',
       milestoneIdx: 8,
     },
     // 14: Walk on Concourse towards Metro Mart convenience store
     {
-      t: 0.83,
+      t: 0.85,
       pos: new THREE.Vector3(2.0, -10.0 + 1.7, 435),
       target: new THREE.Vector3(8.0, -8.8, 448),
       zone: 'GA CẦU GIẤY • TIẾP CẬN CỬA HÀNG TIỆN ÍCH',
@@ -197,7 +224,7 @@ export function createAutoTourController(): AutoTourController {
     },
     // 15: Step inside Metro Mart 24/7 Convenience Store (Store Chime plays!)
     {
-      t: 0.88,
+      t: 0.89,
       pos: new THREE.Vector3(8.5, -10.0 + 1.7, 448),
       target: new THREE.Vector3(14.0, -8.8, 450),
       zone: 'CỬA HÀNG TIỆN ÍCH METRO MART 24/7 (KỆ HÀNG & TỦ LẠNH)',
@@ -207,28 +234,37 @@ export function createAutoTourController(): AutoTourController {
         sound.playConvenienceStoreChime();
       },
     },
-    // 16: Walk out of store towards Exit Stairs
+    // 16: Walk out of store to foot of Exit Stairs
     {
-      t: 0.92,
+      t: 0.925,
       pos: new THREE.Vector3(0, -10.0 + 1.7, 468),
       target: new THREE.Vector3(0, -6.0, 485),
       zone: 'LỐI RA 1 • CẦU THANG LÊN MẶT ĐẤT',
       elevation: '-10.000m',
       milestoneIdx: 9,
     },
-    // 17: Ascending exit stairs to Street Level
+    // 17: Ascending exit stairs to Street Level mid-flight
     {
-      t: 0.96,
-      pos: new THREE.Vector3(0, -4.5 + 1.7, 485),
-      target: new THREE.Vector3(0, 1.2, 510),
-      zone: 'CẦU THANG LÊN MẶT ĐẤT (-4.5m -> ±0.0m)',
-      elevation: '-4.500m',
+      t: 0.955,
+      pos: new THREE.Vector3(0, -4.85 + 1.7, 483),
+      target: new THREE.Vector3(0, 0.8, 505),
+      zone: 'CẦU THANG LÊN MẶT ĐẤT (-4.85m -> ±0.0m)',
+      elevation: '-4.850m',
+      milestoneIdx: 9,
+    },
+    // 17b: Arrive at street level exit opening
+    {
+      t: 0.98,
+      pos: new THREE.Vector3(0, 0.3 + 1.7, 498),
+      target: new THREE.Vector3(0, 1.8, 515),
+      zone: 'LỐI RA MẶT ĐẤT • NHÀ GA KÍNH',
+      elevation: '±0.000m',
       milestoneIdx: 9,
     },
     // 18: Step outside onto sunny Street Level at Đường Cầu Giấy!
     {
       t: 1.0,
-      pos: new THREE.Vector3(0, 0.15 + 1.7, 518),
+      pos: new THREE.Vector3(0, 0.3 + 1.7, 518),
       target: new THREE.Vector3(-12.0, 3.5, 535),
       zone: 'MẶT ĐẤT • ĐƯỜNG CẦU GIẤY (NẮNG ẤM & CÂY XANH)',
       elevation: '±0.000m',
