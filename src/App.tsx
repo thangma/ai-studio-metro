@@ -230,6 +230,8 @@ export default function App() {
     // Auto Tour Walkthrough Controller
     const autoTour = createAutoTourController();
     autoTourRef.current = autoTour;
+    (window as any).__autoTour = autoTour;
+    (window as any).__setCameraMode = (m: CameraMode) => handleCameraModeChange(m);
 
     // Pre-warm shaders
     if (!isSoftwareGl) {
